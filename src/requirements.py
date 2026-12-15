@@ -143,6 +143,9 @@ class Report:
     final_grade: float | None
     thesis_gate_ok: bool | None
     interested: list[Course]
+    grade_items: list[tuple[Course, int]] = field(default_factory=list)
+    grade_weight_done: int = 0
+    grade_weight_total: int = 0
 
     def category(self, key: str) -> CategoryStatus:
         for c in self.categories:
@@ -333,6 +336,30 @@ def _check_thesis_gate(courses: list[Course], config: Config) -> tuple[bool | No
             )
         )
     return (core_ok and spec_ok and project_ok), warnings
+
+
+def _grade_items(courses: list[Course]) -> list[tuple[Course, int]]:
+    """Graded, in-plan courses with their Art. 33 Abs. 4 weight (grade recorded)."""
+    out = []
+    for c in courses:
+        if not c.in_plan or c.grade is None:
+            continue
+        rule = RULES_BY_KEY.get(c.counted_category) if c.counted_category else None
+        if rule is not None and rule.grade_weight:
+            out.append((c, rule.grade_weight))
+    return out
+
+
+def _grade_weight_total(courses: list[Course]) -> int:
+    """Total weight once every planned graded unit has its grade (the seminar is ungraded)."""
+    total = 0
+    for c in courses:
+        if not c.in_plan or not c.graded:
+            continue
+        rule = RULES_BY_KEY.get(c.counted_category) if c.counted_category else None
+        if rule is not None:
+            total += rule.grade_weight
+    return total
 
 
 def _final_grade(courses: list[Course]) -> float | None:
@@ -536,4 +563,7 @@ def build_report(courses: list[Course], config: Config) -> Report:
         final_grade=_final_grade(courses),
         thesis_gate_ok=thesis_ok,
         interested=interested,
+        grade_items=_grade_items(courses),
+        grade_weight_done=sum(w for _, w in _grade_items(courses)),
+        grade_weight_total=_grade_weight_total(courses),
     )

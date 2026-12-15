@@ -45,6 +45,25 @@
 
 <main class="wrap view" id="view-plan">
 
+  {# ---- Running grade average (Art. 33 Abs. 4) ----------------------- #}
+  <section data-only="plan">
+    <h2>Grade average</h2>
+    {% if report.grade_items %}
+    <p class="muted">Weighted by the regulations: core ×2, specialization ×1, electives ×1, thesis ×4 (pass/fail items excluded).
+      Running average <strong>{{ "%.2f"|format(report.final_grade) }}</strong> over {{ report.grade_weight_done }} of {{ report.grade_weight_total }} weight points planned.</p>
+    <table class="courses">
+      <thead><tr><th>Course</th><th>Counts as</th><th>Grade</th><th>Weight</th></tr></thead>
+      <tbody>
+      {% for c, w in report.grade_items %}
+        <tr><td>{{ c.title }}</td><td>{{ c.counted_as }}</td><td>{{ "%g"|format(c.grade) }}</td><td>×{{ w }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No grades recorded yet.</p>
+    {% endif %}
+  </section>
+
   {# ---- Warnings -------------------------------------------------------- #}
   {% if report.warnings %}
   <section>
