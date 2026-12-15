@@ -1,0 +1,39 @@
+# Template course record. Files starting with "_" are IGNORED by the build.
+# Copy this to courses/<course-number>.toml and fill in real data.
+# Full field reference: courses/SCHEMA.md.
+
+# --- Facts (from the ETH course catalogue, www.vvz.ethz.ch) ---------------
+number = "401-0000-00L"          # VVZ Lerneinheit number; also the file name
+title = "Example Course Title"
+credits = 8                       # ECTS
+url = "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=000000&semkez=2026W&lang=en"
+lecturers = ["Doe J.", "Roe R."]
+semester = "HS"                   # "HS" | "FS" | "both"
+periodicity = "yearly"            # "yearly" | "two-yearly" | "once"
+language = "English"
+hours = "4V+2U"                   # lecture/exercise/practical hours per week
+exam = "session"                  # "session" | "end-of-semester" | "graded-semester-performance"
+graded = true                     # true => 1.0–6.0 grade; false => pass/fail
+is_seminar = false                # true for specialization seminars
+
+# Requirement categories this course MAY count toward for MSc CSE (from the VVZ
+# study-programme listing / the Guidelines). Specialization is namespaced with
+# the field. A course can be eligible for several at once.
+eligible = ["core", "elective"]
+# eligible = ["specialization:Physics", "specialization:Astrophysics"]
+
+abstract = "One or two sentences on what the course covers."
+prerequisites = "Anything required beforehand."
+notes = ""
+# Course numbers this unit is mutually exclusive with (Guidelines 2024): only one
+# of the pair may contribute credits to the MSc CSE. Undirected; partner need not
+# have its own file. e.g. conflicts_with = ["263-5210-00L"]
+conflicts_with = []
+
+# --- Planning (you decide; the agent records) -----------------------------
+status = "interested"             # "taken" | "taking" | "planned" | "interested"
+counted_as = ""                   # the ONE category to count toward; must be in `eligible`
+                                  # e.g. "core" or "specialization:Physics"
+planned_semester = ""             # e.g. "HS26"
+grade = 0.0                       # only if status = "taken" and graded; else omit
+from_bachelor = false             # true if carried over from the BSc (Art. 26 Abs. 7 lit. d)

@@ -1,0 +1,100 @@
+# Study-plan config for the ETH MSc CSE planner.
+#
+# A fresh clone has no config.toml: `make` creates it from this file the first
+# time it runs (or copy it yourself). config.toml is git-ignored.
+# Field reference: courses/SCHEMA.md · rules: requirements.md
+
+# First semester of the master's (HS = autumn, FS = spring, two-digit year).
+master_start = "HS26"
+
+# Ordered semester slots of the plan. HS<yy> / FS<yy>.
+semesters = ["HS26", "FS27", "HS27", "FS28"]
+
+# Field you specialize in during the master: Physics of the Atmosphere, Physics,
+# Robotics, Geophysics, Systems and Control, Fluid Dynamics, Electromagnetics,
+# Biology, Chemistry, Computational Finance.
+specialization = "Physics"
+
+# Specialization field of your ETH BSc CSE, or "" if you have none. It decides
+# which specialization layouts are allowed (Art. 26 Abs. 7 lit. c):
+#   Option A — all 5 units (incl. the seminar) from one field ≠ this field;
+#   Option B — 3 units (incl. the seminar) from this field + 2 from one other.
+bachelor_specialization = ""
+
+# --------------------------------------------------------------------------- #
+# Courses: one [[courses]] table each.
+#
+#   number      VVZ number, e.g. "401-4656-21L"                      (required)
+#   semester    semester you take it in, e.g. "HS26"
+#   status      "planned" | "taking" | "taken" | "interested"  (default interested)
+#   ta          true if you are a teaching assistant (shown, never counted)
+#   counted_as  "core" | "specialization" | "elective" | …  (default: picked
+#               from what VVZ lists, your specialization first)
+#   grade       once taken, e.g. 5.25
+#
+# Title, credits, lecturers, exam type and the categories a course may count
+# toward are read from the ETH course catalogue (VVZ) and cached in
+# data/vvz/courses/. Any of them can be overridden here (see courses/SCHEMA.md).
+# --------------------------------------------------------------------------- #
+
+[[courses]]
+number = "401-4656-21L"
+semester = "HS26"
+status = "taking"
+counted_as = "core"
+
+[[courses]]
+number = "263-0007-00L"
+semester = "FS27"
+status = "planned"
+counted_as = "core"
+
+[[courses]]
+number = "402-0205-00L"
+semester = "HS26"
+status = "planned"            # counts toward your specialization by default
+
+[[courses]]
+number = "252-0237-00L"
+semester = "HS27"
+ta = true
+
+# Programme items without a VVZ unit of their own spell out their facts.
+# The Case Studies Seminar is attended twice and renumbered every semester,
+# so it is looked up by prefix (`vvz_code`).
+[[courses]]
+number = "case-studies-1"
+title = "Case Studies Seminar (1st attendance)"
+credits = 3
+eligible = ["case_studies"]
+graded = false
+vvz_code = "401-3667"
+semester = "HS26"
+status = "planned"
+
+[[courses]]
+number = "case-studies-2"
+title = "Case Studies Seminar (2nd attendance)"
+credits = 3
+eligible = ["case_studies"]
+graded = false
+vvz_code = "401-3667"
+semester = "FS27"
+status = "planned"
+
+[[courses]]
+number = "semester-project"
+title = "Term project (Semesterarbeit)"
+credits = 8
+eligible = ["term_project"]
+graded = false
+semester = "HS27"
+status = "planned"
+
+[[courses]]
+number = "master-thesis"
+title = "Master's Thesis"
+credits = 30
+eligible = ["thesis"]
+semester = "FS28"
+status = "planned"

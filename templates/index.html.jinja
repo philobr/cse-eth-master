@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSE Master's Plan</title>
+  <link rel="stylesheet" href="static/style.css?v={{ asset_v }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <div class="title-row">
+      <h1>CSE Master's Plan</h1>
+      <nav class="tabs" role="tablist" aria-label="View">
+        <a href="#plan" class="tab" data-view="plan" role="tab">Plan</a>
+        <a href="#schedule" class="tab" data-view="schedule" role="tab">Schedule</a>
+      </nav>
+    </div>
+    <p class="sub">
+      MSc Computational Science and Engineering · Studienreglement 2024 ·
+      {% if config.specialization %}specialization <strong>{{ config.specialization }}</strong> ·{% endif %}
+      {% if config.bachelor_specialization %}bachelor field <strong>{{ config.bachelor_specialization }}</strong> ·{% endif %}
+      start {{ config.master_start }}
+    </p>
+    <div class="headline" data-only="plan">
+      <div class="stat">
+        <span class="num">{{ "%g"|format(report.total_projected) }}<span class="den">/120</span></span>
+        <span class="lbl">credits planned</span>
+      </div>
+      <div class="stat">
+        <span class="num">{{ "%g"|format(report.total_earned) }}</span>
+        <span class="lbl">credits earned</span>
+      </div>
+      <div class="stat">
+        <span class="num">{{ report.final_grade if report.final_grade is not none else "—" }}</span>
+        <span class="lbl">projected grade</span>
+      </div>
+      <div class="stat {{ 'bad' if n_errors else ('warnish' if n_warnings else 'good') }}">
+        <span class="num">{{ n_errors }}/{{ n_warnings }}</span>
+        <span class="lbl">errors / warnings</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap view" id="view-plan">
+
+  {# ---- Warnings -------------------------------------------------------- #}
+  {% if report.warnings %}
+  <section>
+    <h2>Checks</h2>
+    <ul class="warnings">
+      {% for w in report.warnings %}
+      <li class="w-{{ w.severity }}">
+        <span class="badge">{{ w.severity }}</span>
+        <span class="msg">{{ w.message }}</span>
+        {% if w.article %}<span class="art">{{ w.article }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <section><p class="all-clear">✓ No issues detected — every check passes.</p></section>
+  {% endif %}
+
+  {# ---- Category progress ---------------------------------------------- #}
+  <section>
+    <h2>Requirements</h2>
+    <div class="cards">
+      {% for cat in report.categories %}
+      {% set pct = (100.0 * cat.projected_credits / cat.rule.min_credits) if cat.rule.min_credits else 100 %}
+      <div class="card {{ 'met' if cat.met else 'unmet' }}">
+        <div class="card-head">
+          <h3>{{ cat.rule.name }}</h3>
+          <span class="art">{{ cat.rule.article }}</span>
+        </div>
+        <div class="bar"><div class="fill" style="width: {{ [pct, 100]|min }}%"></div></div>
+        <div class="metrics">
+          <span class="{{ 'ok' if cat.credits_met else 'short' }}">
+            {{ "%g"|format(cat.projected_credits) }} / {{ "%g"|format(cat.rule.min_credits) }} cr
+          </span>
+          {% if cat.rule.min_units %}
+          <span class="{{ 'ok' if cat.units_met else 'short' }}">
+            {{ cat.projected_units }} / {{ cat.rule.min_units }} units
+          </span>
+          {% endif %}
+          {% if cat.earned_credits %}
+          <span class="earned">{{ "%g"|format(cat.earned_credits) }} cr earned</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="main-areas {{ 'ok' if report.main_areas_met else 'short' }}">
+      Main areas (core + specialization + electives):
+      <strong>{{ "%g"|format(report.main_areas_projected) }} / 74 cr</strong>
+      — the minimums sum to exactly 120, so every category above is mandatory.
+    </p>
+  </section>
+
+  {# ---- Specialization composition ------------------------------------- #}
+  <section>
+    <h2>Specialization composition</h2>
+    <p class="spec-summary">
+      {{ report.specialization.total_units }}/5 units ·
+      option {{ report.specialization.option or "—" }} ·
+      {% if report.specialization.valid %}<span class="ok">structure ok</span>{% else %}<span class="short">needs attention</span>{% endif %}
+    </p>
+    {% if report.specialization.by_field %}
+    <ul class="field-list">
+      {% for fld, n in report.specialization.by_field.items() %}
+      <li>{{ fld }}: {{ n }} unit{{ "s" if n != 1 }}{% if fld in report.specialization.seminar_fields %} (incl. seminar){% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <ul class="spec-msgs">
+      {% for m in report.specialization.messages %}<li>{{ m }}</li>{% endfor %}
+    </ul>
+  </section>
+
+  {# ---- Semester timeline ---------------------------------------------- #}
+  <section>
+    <h2>Timeline</h2>
+    <div class="timeline">
+      {% for sem in config.semesters %}
+      {% set items = by_semester[sem] %}
+      <div class="sem">
+        <div class="sem-head">
+          {{ sem }}
+          <span class="sem-cr">{{ "%g"|format(items|sum(attribute='credits')) }} cr</span>
+        </div>
+        {% for c in items %}
+        <div class="chip s-{{ c.counted_category or 'none' }}" title="{{ c.title }}">
+          {{ c.title|truncate(34) }}
+          <span class="chip-cr">{{ "%g"|format(c.credits) }}</span>
+        </div>
+        {% else %}
+        {% if not teaching_by_semester[sem] %}<div class="chip empty">—</div>{% endif %}
+        {% endfor %}
+        {% for c in teaching_by_semester[sem] %}
+        <div class="chip s-teaching" title="{{ c.title }} — teaching assistant (no credits)">
+          {{ c.title|truncate(30) }}
+          <span class="chip-cr">TA</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if unscheduled %}
+    <p class="note">Unscheduled (in plan, no valid semester): {{ unscheduled|map(attribute='number')|join(", ") }}</p>
+    {% endif %}
+  </section>
+
+  {# ---- Course table ---------------------------------------------------- #}
+  <section>
+    <h2>Courses</h2>
+    <div class="filters">
+      <button class="flt active" data-f="all">All</button>
+      <button class="flt" data-f="taking">Taking</button>
+      <button class="flt" data-f="planned">Planned</button>
+      <button class="flt" data-f="taken">Taken</button>
+      <button class="flt" data-f="teaching">Teaching</button>
+      <button class="flt" data-f="interested">Interested</button>
+    </div>
+    <table class="courses">
+      <thead>
+        <tr>
+          <th>Status</th><th>Number</th><th>Title</th><th>Cr</th>
+          <th>Counts as</th><th>Sem</th><th>Plan</th><th>Grade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in courses %}
+        <tr data-status="{{ c.status }}">
+          <td><span class="pill p-{{ c.status }}">{{ c.status }}</span></td>
+          <td class="mono">{% if c.url %}<a href="{{ c.url }}">{{ c.number }}</a>{% else %}{{ c.number }}{% endif %}</td>
+          <td>{{ c.title }}{% if c.is_seminar %} <span class="tag">seminar</span>{% endif %}</td>
+          {% if c.status == "teaching" %}
+          <td class="muted" title="{{ '%g'|format(c.credits) }} cr — not counted, you teach this course">—</td>
+          <td class="small">teaching assistant</td>
+          {% else %}
+          <td>{{ "%g"|format(c.credits) }}</td>
+          <td class="mono small">{{ c.counted_as or "—" }}</td>
+          {% endif %}
+          <td>{{ c.semester or "—" }}</td>
+          <td>{{ c.planned_semester or "—" }}</td>
+          <td>{{ "%g"|format(c.grade) if c.grade is not none else "—" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">No courses yet. Tell the agent a course name to add one.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<main class="wrap view" id="view-schedule" hidden>
+  <section>
+    <h2>Weekly schedule</h2>
+    <div id="schedule-app"><p class="muted">Loading schedule…</p></div>
+    <noscript><p class="sch-msg">The schedule needs JavaScript.</p></noscript>
+  </section>
+</main>
+
+<footer class="wrap">
+  Generated {{ generated }} · data in <code>courses/</code> · rules in
+  <code>requirements.md</code> · rebuild with <code>make</code>
+</footer>
+
+<script type="application/json" id="schedule-data">{{ schedule_json|safe }}</script>
+<script>
+  // Header tabs: #plan / #schedule, remembered via the URL hash.
+  (() => {
+    const views = { plan: document.getElementById("view-plan"), schedule: document.getElementById("view-schedule") };
+    const show = () => {
+      const v = location.hash === "#schedule" ? "schedule" : "plan";
+      for (const [k, el] of Object.entries(views)) el.hidden = k !== v;
+      document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === v)));
+      document.querySelectorAll("[data-only]").forEach(el => { el.hidden = el.dataset.only !== v; });
+    };
+    window.addEventListener("hashchange", show);
+    show();
+  })();
+
+  // Status filter for the course table — vanilla, no dependencies.
+  const buttons = document.querySelectorAll(".flt");
+  const rows = document.querySelectorAll("table.courses tbody tr[data-status]");
+  buttons.forEach(b => b.addEventListener("click", () => {
+    buttons.forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    const f = b.dataset.f;
+    rows.forEach(r => {
+      r.style.display = (f === "all" || r.dataset.status === f) ? "" : "none";
+    });
+  }));
+</script>
+<script src="static/schedule.js?v={{ asset_v }}" defer></script>
+</body>
+</html>
